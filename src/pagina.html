@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baires en miniatura</title>
+<meta name="description" content="Buenos Aires en un planeta de bolsillo: las manzanas reales de la Ciudad, sus 48 barrios, la Avenida Corrientes, el Subte y la Provincia en una maqueta 3D para recorrer.">
+<meta name="theme-color" content="#d4e6f3">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Baires en miniatura">
+<meta property="og:description" content="Buenos Aires en un planeta de bolsillo: 54 lugares, 48 barrios, las manzanas reales y el Río de la Plata en una maqueta 3D interactiva.">
+<meta property="og:url" content="https://jedbweb-ai.github.io/baires-en-miniatura/">
+<meta property="og:image" content="https://jedbweb-ai.github.io/baires-en-miniatura/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2374acdf'/%3E%3Crect x='2' y='24' width='60' height='16' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f2b134'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('intro');</script>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="c" role="img"></canvas>
+<div id="labels"></div>
+
+<header class="bar">
+  <button class="brand glass" id="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#74acdf"/><rect x="2" y="23" width="60" height="18" fill="#fff"/><circle cx="32" cy="32" r="6.5" fill="#f2b134"/><g stroke="#f2b134" stroke-width="2" stroke-linecap="round"><path d="M32 20v4M32 40v4M20 32h4M40 32h4M23.5 23.5l2.8 2.8M37.7 37.7l2.8 2.8M23.5 40.5l2.8-2.8M37.7 26.3l2.8-2.8"/></g></svg>
+    <span class="brand-name">Baires</span><span class="brand-sub" data-t="brandSub"></span>
+  </button>
+  <div class="actions">
+    <button class="chip glass" id="listBtn" aria-expanded="false" aria-controls="list"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span data-t="search"></span><kbd>/</kbd></button>
+    <button class="chip glass" id="langBtn"><span id="langLbl">ES</span></button>
+    <button class="primary" id="tourBtn" aria-pressed="false"><span class="lbl-long" id="tourTxt"></span><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/></svg></span></button>
+  </div>
+</header>
+
+<nav class="list glass closed" id="list">
+  <div class="busca"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false"></div>
+  <div class="filtros" id="filtros"></div>
+  <ol id="listItems"></ol>
+  <div class="visita"><span id="visTxt"></span><span class="barra"><i id="visBar"></i></span></div>
+</nav>
+
+<aside class="panel glass" id="panel" aria-live="polite"></aside>
+
+<div class="viaje glass" id="viaje"><span class="punto"></span><span id="viajeT"></span><button id="bajarBtn" data-t="bajar"></button></div>
+<div class="juego glass" id="juego" hidden></div>
+<div class="chip-mapa" id="chip"></div>
+
+<div class="hoja glass" id="hoja" hidden></div>
+<div class="dock glass" id="dock"></div>
+<button class="gira glass" id="spinBtn"></button>
+<p class="hint glass" id="hint"></p>
+<p class="credit" id="credit"></p>
+
+<div class="loader" id="loader"><div><div class="word">BUENOS AIRES</div><div class="track"><i id="pct"></i></div></div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+/*JS*/
+</script>
+</body>
+</html>
