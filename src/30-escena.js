@@ -16,8 +16,18 @@ const world = new THREE.Group(); scene.add(world);
 
 const hemi = new THREE.HemisphereLight('#eef5ff','#b8a888',.55); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1dc',2.3); sun.castShadow = true;
-sun.shadow.mapSize.setScalar(LITE ? 2048 : 4096); Object.assign(sun.shadow.camera,{ left:-(R+4), right:R+4, top:R+4, bottom:-(R+4), near:60, far:200 });
+sun.shadow.mapSize.setScalar(LITE ? 2048 : 4096); Object.assign(sun.shadow.camera,{ left:-(R+4), right:R+4, top:R+4, bottom:-(R+4), near:40, far:220 });
 sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
+/* Las sombras se concentran en lo que se está mirando: de lejos cubren todo el planeta, de cerca ganan mucho detalle */
+const FS = { c:V3(), ext:R+4, dir:V3(-.3,.5,1).normalize() }, _fc = V3(), _fx = V3(), _fy = V3();
+function enfocarSol(centro,ext,ya=false){
+  if(!ya && FS.c.distanceTo(centro) < FS.ext*.22 && ext/FS.ext < 1.3 && ext/FS.ext > .62) return; FS.c.copy(centro); FS.ext = ext;
+  const paso = ext*2/sun.shadow.mapSize.x; _fx.crossVectors(Math.abs(FS.dir.y) < .9 ? V3(0,1,0) : V3(1,0,0),FS.dir).normalize(); _fy.crossVectors(FS.dir,_fx); _fc.copy(centro); for(const e of [_fx,_fy]){ const d = _fc.dot(e); _fc.addScaledVector(e,Math.round(d/paso)*paso-d); }   // al paso de un píxel, para que no tiemblen
+  sun.target.position.copy(_fc); sun.position.copy(_fc).addScaledVector(FS.dir,130); sun.target.updateMatrixWorld(); const s = sun.shadow.camera; s.left = s.bottom = -ext; s.right = s.top = ext; s.updateProjectionMatrix(); sun.shadow.normalBias = clamp(ext*.0011,.006,.03); sun.shadow.bias = -clamp(ext*.000014,.00012,.0005); pedirSombras(1);
+}
+/* Trozos de ciudad que se apagan cuando quedan detrás del horizonte o demasiado lejos para notarse */
+const TROZOS = []; const apagable = (m,alto=.5,lejos=1e9) => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); const s = m.boundingSphere || m.geometry.boundingSphere, l = s.center.length(); TROZOS.push({ m, c:s.center.clone(), d:s.center.clone().normalize(), a:Math.min(1.5,s.radius/Math.max(l,R)), r:s.radius, h:Math.acos(R/(R+alto)), lejos }); return m; };
+function stepTrozos(todo){ if(todo){ for(const t of TROZOS) if(t.m.castShadow) t.m.visible = true; return; } const D = camera.position.length(), hz = Math.acos(clamp(R/D,0,1)), u = _fc.copy(camera.position).divideScalar(D); for(const t of TROZOS) t.m.visible = Math.acos(clamp(u.dot(t.d),-1,1)) < hz+t.h+t.a && t.c.distanceTo(camera.position)-t.r < t.lejos; }
 const moon = new THREE.DirectionalLight('#8ea8ff',0); moon.position.set(.5,.3,1).multiplyScalar(100); scene.add(moon);
 
 const mats = {};
@@ -42,7 +52,9 @@ function gable(w,h,d){ const s = new THREE.Shape(); s.moveTo(-w/2,0); s.lineTo(w
 function add(g,geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0){ const m = new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.set(rx,ry,rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
 function rod(g,a,b,r,mat,seg=8){ const d = b.clone().sub(a), m = add(g,Cy(r,r,d.length(),seg),mat); m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize()); return m; }
 // Fila de ventanas sobre una fachada: eje 'z' (frente/fondo) o 'x' (laterales)
-function windows(g,mat,n,len,y,off,w=.1,h=.16,axis='z'){ for(let i=0;i<n;i++){ const t = -len/2+len*(i+.5)/n; if(axis==='z') add(g,B(w,h,.02),mat,t,y,off); else add(g,B(.02,h,w),mat,off,y,t); } }
+const VENT = nocturno(new THREE.MeshStandardMaterial({ color:'#40525f', roughness:.16, metalness:.35, envMapIntensity:1.25 }),1.5), MARCO = M('#f4ecdc');
+function windows(g,mat,n,len,y,off,w=.1,h=.16,axis='z'){ for(let i=0;i<n;i++){ const t = -len/2+len*(i+.5)/n, s = Math.sign(off)||1, p = (a,b,c,m,dy,o) => axis === 'z' ? add(g,B(a,b,c),m,t,y+dy,off+o*s) : add(g,B(c,b,a),m,off+o*s,y+dy,t);
+  p(w,h,.02,VENT,0,0); p(w+.034,.016,.03,MARCO,h/2+.008,.004); p(w+.044,.016,.036,MARCO,-h/2-.008,.006); for(const k of [-1,1]) axis === 'z' ? add(g,B(.014,h,.026),MARCO,t+k*(w/2+.007),y,off+.002*s) : add(g,B(.026,h,.014),MARCO,off+.002*s,y,t+k*(w/2+.007)); if(h > .2) p(w,.008,.024,MARCO,h*.16,.001); p(.008,h,.024,MARCO,0,.001); } }
 function palm(g,x,z,s=1){ const tr = M('#8a6b4b'), lf = M('#5f9a45'); add(g,Cy(.018*s,.026*s,.5*s,6),tr,x,.25*s,z);
   for(let i=0;i<6;i++){ const l = add(g,B(.26*s,.012,.07*s),lf,x,.5*s,z,0,i*Math.PI/3,-.35); l.translateX(.11*s); } }
 function cypress(g,x,z,s=1){ add(g,Cy(0,.07*s,.36*s,7),M('#3f6f3a'),x,.2*s,z); }

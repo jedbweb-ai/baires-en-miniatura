@@ -20,15 +20,20 @@ const LITE = Q.has('lite') || (!Q.has('full') && (matchMedia('(pointer: coarse)'
    ========================================================================== */
 const LAT0 = -34.6037, LON0 = -58.3816, FA = 54, FC = 4, COSL = Math.cos(LAT0*D2R);
 const toKm = (lat,lon) => [(lon-LON0)*COSL*111.32, (lat-LAT0)*110.574];
-function kmToP(x,y){ const d = Math.hypot(x,y); if(d < 1e-9) return [0,0]; const t = FA*Math.log(1+d/FC); return [t*x/d, t*y/d]; }
-function pToKm(px,py){ const t = Math.hypot(px,py); if(t < 1e-9) return [0,0]; const d = FC*(Math.exp(t/FA)-1); return [px/t*d, py/t*d]; }
+function kmToP0(x,y){ const d = Math.hypot(x,y); if(d < 1e-9) return [0,0]; const t = FA*Math.log(1+d/FC); return [t*x/d, t*y/d]; }
+// Lupas: el Delta y Colonia quedan lejos del centro y saldrían diminutos; se agrandan alrededor de un punto sin tocar el resto
+const LUPAS = [[-34.392,-58.572,15,1.25],[-34.470,-57.846,6.5,1.6]].map(([la,lo,ro,k]) => ({ c:kmToP0(...toKm(la,lo)), ro, k }));
+function lupa(p){ for(const L of LUPAS){ const x = p[0]-L.c[0], y = p[1]-L.c[1], q = (x*x+y*y)/(L.ro*L.ro); if(q > 12) continue; const f = 1+L.k*Math.exp(-q); p = [L.c[0]+x*f, L.c[1]+y*f]; } return p; }
+function sinLupa(p){ for(let i=LUPAS.length-1;i>=0;i--){ const L = LUPAS[i], x = p[0]-L.c[0], y = p[1]-L.c[1], r = Math.hypot(x,y); if(r > L.ro*3.5 || r < 1e-6) continue; let a = 0, b = r; for(let k=0;k<26;k++){ const m = (a+b)/2; m*(1+L.k*Math.exp(-m*m/L.ro/L.ro)) > r ? b = m : a = m; } p = [L.c[0]+x*a/r, L.c[1]+y*a/r]; } return p; }
+const kmToP = (x,y) => lupa(kmToP0(x,y));
+function pToKm(px,py){ [px,py] = sinLupa([px,py]); const t = Math.hypot(px,py); if(t < 1e-9) return [0,0]; const d = FC*(Math.exp(t/FA)-1); return [px/t*d, py/t*d]; }
 const kmToLL = (x,y) => [LAT0 + y/110.574, LON0 + x/(COSL*111.32)];
 const llToP = (lat,lon) => kmToP(...toKm(lat,lon));
 function pToDir(px,py,out = V3()){ const t = Math.hypot(px,py); if(t < 1e-9) return out.set(0,0,1); const s = Math.sin(t*D2R)/t; return out.set(px*s, py*s, Math.cos(t*D2R)); }
 function dirToP(n){ const t = Math.acos(clamp(n.z,-1,1))/D2R, h = Math.hypot(n.x,n.y); if(h < 1e-9) return [0,0]; return [n.x/h*t, n.y/h*t]; }
 function frameAt(px,py){ const n = pToDir(px,py), e = pToDir(px+.02,py).sub(n); e.addScaledVector(n,-e.dot(n)).normalize(); return { n, e, s: V3().crossVectors(e,n) }; }
 // Unidades de escena por kilómetro real en ese punto (promedio de las dos direcciones)
-function escala(px,py){ const t = Math.max(.01,Math.hypot(px,py)), d = FC*(Math.exp(t/FA)-1); return U*Math.sqrt(FA/(FC+d) * (t/d) * (Math.sin(Math.min(t,179)*D2R)/(t*D2R))); }
+function escala(px,py){ let m = 1; for(const L of LUPAS){ const q = ((px-L.c[0])**2+(py-L.c[1])**2)/(L.ro*L.ro); if(q < 12){ const [a,b] = sinLupa([px,py]), u = ((a-L.c[0])**2+(b-L.c[1])**2)/(L.ro*L.ro), e = L.k*Math.exp(-u); m *= Math.sqrt((1+e)*(1+e*(1-2*u))); px = a; py = b; } } const t = Math.max(.01,Math.hypot(px,py)), d = FC*(Math.exp(t/FA)-1); return m*U*Math.sqrt(FA/(FC+d) * (t/d) * (Math.sin(Math.min(t,179)*D2R)/(t*D2R))); }
 
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hash(x,y){ let h = Math.imul(x|0,374761393) ^ Math.imul(y|0,668265263); h = Math.imul(h ^ (h>>>13),1274126177); return ((h ^ (h>>>16))>>>0)/4294967296; }
@@ -41,10 +46,11 @@ function vnoise(x,y){ const xi = Math.floor(x), yi = Math.floor(y), xf = x-xi, y
 const GEO = (() => {
   const s = atob(DATOS_BIN), b = new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i] = s.charCodeAt(i); let p = 0;
   const vi = () => { let n = 0, m = 1, c; do { c = b[p++]; n += (c & 127)*m; m *= 128; } while(c & 128); return n & 1 ? -(n+1)/2 : n/2; };
-  const line = () => { const n = vi(), t = vi(), l = []; let x = 0, y = 0; for(let i=0;i<n;i++){ x += vi(); y += vi(); l.push([x/DATOS.q, y/DATOS.q]); } return { t, l }; };
+  const line = () => { const n = vi(), t = vi(), l = []; let x = 0, y = 0; for(let i=0;i<n;i++){ x += vi(); y += vi(); l.push(lupa([x/DATOS.q, y/DATOS.q])); } return { t, l }; };
   const layer = () => { const n = vi(), a = []; for(let i=0;i<n;i++) a.push(line()); return a; };
-  const g = { barrios:layer(), partidos:layer(), manzanas:layer(), verdes:layer(), calles:layer(), vias:layer(), subte:layer(), riachuelo:layer() };
-  g.calles.forEach(c => { c.n = DATOS.nombres[c.t >> 3]; c.k = c.t & 7; });   // k: 1 avenida · 2 autopista · 3 avenida de Provincia · 4 autopista de Provincia
+  const g = { barrios:layer(), partidos:layer(), manzanas:layer(), verdes:layer(), calles:layer(), vias:layer(), subte:layer(), riachuelo:layer(), menores:layer(), rios:layer(), costa:layer() };
+  for(const c of [...g.calles,...g.menores]){ c.n = DATOS.nombres[c.t >> 5]; c.s = c.t >> 3 & 3; c.k = c.t & 7; }   // s: 0 doble mano · 1 en el sentido de la línea · 2 al revés
+  g.rios.forEach(r => { r.n = DATOS.rios[r.t >> 2]; r.w = r.t & 3; });   // k: 1 avenida · 2 autopista · 3 avenida de Provincia · 4 autopista de Provincia
   g.vias.forEach(v => v.n = DATOS.lineas[v.t]);
   return g;
 })();
@@ -71,14 +77,15 @@ function polyDist(pts,px,py){ let best = Infinity, bi = 0; for(let i=0;i<pts.len
 
 /* ---------- Costas: la de la Ciudad sale de los barrios; el resto, a mano ---------- */
 const COSTA_AR = [[-33.6,-58.47],[-33.9,-58.46],[-34.05,-58.39],[-34.2,-58.37],[-34.3,-58.43],[-34.37,-58.49],[-34.42,-58.515],[-34.455,-58.496],[-34.485,-58.476],[-34.508,-58.468],[-34.524,-58.462],[-34.545,-58.446],[-34.562,-58.42],[-34.585,-58.385],[-34.605,-58.362],[-34.63,-58.352],[-34.641,-58.338],[-34.655,-58.315],[-34.685,-58.262],[-34.715,-58.215],[-34.755,-58.14],[-34.79,-58.04],[-34.818,-57.965],[-34.845,-57.885],[-34.905,-57.77],[-35.0,-57.55],[-35.15,-57.35],[-35.5,-57.15]];
-const COSTA_UY = [[-33.6,-58.4],[-33.88,-58.395],[-34.0,-58.29],[-34.11,-58.2],[-34.2,-58.07],[-34.31,-57.97],[-34.42,-57.89],[-34.468,-57.862],[-34.478,-57.85],[-34.462,-57.81],[-34.44,-57.7],[-34.455,-57.45],[-34.42,-57.2],[-34.5,-57.0],[-34.75,-56.5]];
+const COSTA_UY = (() => { let l = GEO.costa[0].l; if(l[0][0] > l[l.length-1][0]) l = [...l].reverse(); let i = 0; l.forEach((p,k) => { if(p[1] > l[i][1]) i = k; }); return [...densifyP([[-33.6,-58.4],[-33.88,-58.395],[-34.0,-58.29],[-34.11,-58.2]],1), ...l.slice(i+1), ...densifyP([[-34.42,-57.2],[-34.5,-57.0],[-34.75,-56.5]],1)]; })();   // la de verdad, de OpenStreetMap
+const ISLAS = GEO.costa.slice(1).map(c => c.l);
 // Mapa de distancia a la orilla: se pinta la tierra en un lienzo y se mide cuánto falta hasta el agua (> 0 en el agua)
 const AGUA = (() => {
   const N = 1080, S = N/360, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d',{ willReadFrequently:true });
   const X = p => [(p[0]+180)*S, (p[1]+180)*S], poly = l => { x.beginPath(); l.forEach((p,i) => { const q = X(p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); x.fill(); };
-  const cierre = (l,dir) => { const p = densifyP(l,1), a = p[0], z = p[p.length-1]; let t0 = Math.atan2(z[1],z[0]), t1 = Math.atan2(a[1],a[0]); if(dir < 0) while(t1 > t0) t1 -= 2*Math.PI; else while(t1 < t0) t1 += 2*Math.PI;
+  const cierre = (l,dir) => { const p = l === COSTA_UY ? l : densifyP(l,1), a = p[0], z = p[p.length-1]; let t0 = Math.atan2(z[1],z[0]), t1 = Math.atan2(a[1],a[0]); if(dir < 0) while(t1 > t0) t1 -= 2*Math.PI; else while(t1 < t0) t1 += 2*Math.PI;
     const out = [...p]; for(let k=0;k<=24;k++){ const t = lerp(t0,t1,k/24); out.push([Math.cos(t)*290,Math.sin(t)*290]); } return out; };
-  x.fillStyle = '#000'; x.fillRect(0,0,N,N); x.fillStyle = '#fff'; poly(cierre(COSTA_AR,-1)); poly(cierre(COSTA_UY,1)); for(const b of BARRIOS) poly(b.r);
+  x.fillStyle = '#000'; x.fillRect(0,0,N,N); x.fillStyle = '#fff'; poly(cierre(COSTA_AR,-1)); poly(cierre(COSTA_UY,1)); for(const b of BARRIOS) poly(b.r); for(const l of ISLAS) poly(l);
   x.beginPath(); const mg = X(llToP(-34.183,-58.25)); x.arc(mg[0],mg[1],2.6,0,7); x.fill();   // isla Martín García
   const d = x.getImageData(0,0,N,N).data, INF = 1e9;
   const edt = test => { const f = new Float32Array(N*N), v = new Int32Array(N), z = new Float32Array(N+1), g = new Float32Array(N), o = new Float32Array(N); for(let i=0;i<N*N;i++) f[i] = test(d[i*4]) ? 0 : INF;
@@ -95,4 +102,5 @@ if(AGUA(...RIACH[0]) < AGUA(...RIACH[RIACH.length-1])) RIACH.reverse();   // de 
 const NUEVE = densifyP([[-34.5885,-58.3803],[-34.5935,-58.3809],[-34.6037,-58.3816],[-34.6130,-58.3813],[-34.6215,-58.3808],[-34.6268,-58.3806]],.05);
 const CALLES = GEO.calles.filter(c => c.n !== 'Av. 9 de Julio' && c.l.length > 1);
 CALLES.push({ n:'Av. 9 de Julio', k:9, l:NUEVE });
+const MENORES = GEO.menores.filter(c => c.l.length > 1); for(const c of MENORES) if(c.n) c.n = c.n.replace(/ De /g,' de ');
 const calle = n => CALLES.filter(c => c.n === n).sort((a,b) => b.l.length-a.l.length);

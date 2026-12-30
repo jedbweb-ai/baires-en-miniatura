@@ -7,11 +7,13 @@ Buenos Aires en un planeta de bolsillo: una maqueta 3D interactiva con las manza
 ## Qué tiene
 
 - Las 12.000 manzanas reales de la Ciudad, con sus lotes, pulmones de manzana y edificios según el barrio, y el Gran Buenos Aires alrededor.
-- 54 lugares modelados en código, cada uno con foto, historia, datos y, en muchos casos, una acción (girar el Puente de la Mujer, festejar en el Obelisco, largar una carrera en el Hipódromo).
+- 60 lugares modelados en código, con historia, datos, foto (menos el Konex, que no tiene una con licencia libre) y, en muchos casos, una acción (girar el Puente de la Mujer, festejar en el Obelisco, largar una carrera en el Hipódromo).
 - 48 barrios y 27 partidos con sus límites, avenidas con su nombre pintado, autopistas elevadas, trenes por las vías reales y las seis líneas de Subte con sus estaciones.
+- Calles con sendas peatonales, cordones, semáforos, manos reales y tránsito que frena, cede el paso y esquiva las plazas.
+- El río de Tigre y el Delta, con sus arroyos, casas sobre pilotes, lanchas y kayaks. Del otro lado del Río de la Plata, Colonia del Sacramento.
 - La hora del día: amanecer, mediodía, atardecer y noche, con sombras que se mueven y ventanas que se encienden.
 - Viajes: subirse a un colectivo, taxi, tren, Subte, avión, al ferry a Colonia o a una lancha del Delta.
-- Juego "¿Dónde queda?", buscador, recorrido guiado y pasaporte de lugares visitados.
+- Juego "¿Dónde queda?", buscador de lugares, barrios, calles y estaciones, recorrido guiado y pasaporte de lugares visitados.
 - Español, inglés y portugués. Computadora y celular.
 
 ## Cómo está hecha
@@ -25,7 +27,13 @@ node tools/armar.mjs     # vuelve a generar index.html
 node tools/servir.mjs    # lo muestra en http://localhost:5173
 ```
 
-`tools/datos.mjs` convierte los datos abiertos en `src/00-datos.js`. La ciudad se proyecta con un "ojo de pez" centrado en el Obelisco: el centro va casi a escala y las distancias se comprimen hacia afuera, para que entren también Tigre, Luján, La Plata y Colonia. Los monumentos están agrandados y algunos se corren un poco para no pisarse.
+`tools/datos.mjs` convierte los datos abiertos en `src/00-datos.js`. La ciudad se proyecta con un "ojo de pez" centrado en el Obelisco: el centro va casi a escala y las distancias se comprimen hacia afuera, para que entren también Tigre, Luján, La Plata y Colonia. Los monumentos están agrandados y algunos se corren un poco para no pisarse: `src/52-asiento.js` mide cada uno, lo alinea con su cuadra, lo separa de los vecinos y le abre una plaza a medida.
+
+### Agregar un lugar
+
+1. Sumar la ficha (coordenadas, textos, foto) en `src/23-lugares-v3.js` y su `id` en el orden del final.
+2. Dibujar la maqueta con el mismo `id` en `src/42-monumentos-v3.js`.
+3. Correr `node tools/armar.mjs`. La plaza, las calles y los edificios de alrededor se acomodan solos.
 
 ## Créditos
 
@@ -74,17 +82,22 @@ node tools/servir.mjs    # lo muestra en http://localhost:5173
 | Hipódromo de Palermo | [Hipódromo Argentino de Palermo.jpg](https://commons.wikimedia.org/wiki/File:Hip%C3%B3dromo_Argentino_de_Palermo.jpg) | Johannacodutti | CC BY-SA 4.0 |
 | Aeroparque Jorge Newbery | [Aeroparque Jorge Newberry-Overview (by Darío Crusafón).jpg](https://commons.wikimedia.org/wiki/File:Aeroparque_Jorge_Newberry-Overview_(by_Dar%C3%ADo_Crusaf%C3%B3n).jpg) | Darío Crusafón | CC BY-SA 2.5 es |
 | Plaza Serrano | [Plaza Cortazar 1.jpg](https://commons.wikimedia.org/wiki/File:Plaza_Cortazar_1.jpg) | Omar Uran | CC BY 2.0 |
+| Movistar Arena | [Movistar Arena junio de 2025 - BugWarp 03.jpg](https://commons.wikimedia.org/wiki/File:Movistar_Arena_junio_de_2025_-_BugWarp_03.jpg) | BugWarp | CC BY-SA 4.0 |
 | Parque Centenario | [Buenos Aires - Caballito - Parque Centenario.jpg](https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Caballito_-_Parque_Centenario.jpg) | Galio | CC BY-SA 3.0 |
 | Cementerio de la Chacarita | [Cementerio de La Chacarita 01.JPG](https://commons.wikimedia.org/wiki/File:Cementerio_de_La_Chacarita_01.JPG) | ProtoplasmaKid | CC BY-SA 4.0 |
 | Feria de Mataderos | [Corrida de Sortija.jpg](https://commons.wikimedia.org/wiki/File:Corrida_de_Sortija.jpg) | Roberto Fiadone | CC BY-SA 3.0 |
 | Torre Espacial | [Parque de la Ciudad - Torre Espacial.jpg](https://commons.wikimedia.org/wiki/File:Parque_de_la_Ciudad_-_Torre_Espacial.jpg) | Emiliano_T | CC BY-SA 4.0 |
 | Barrio Chino | [Barrio Chino, Belgrano C, Buenos Aires.jpg](https://commons.wikimedia.org/wiki/File:Barrio_Chino%2C_Belgrano_C%2C_Buenos_Aires.jpg) | Roberto Fiadone | CC BY-SA 4.0 |
 | Estadio Monumental | [Estadio Monumental (River Plate), Buenos Aires ARG.jpg](https://commons.wikimedia.org/wiki/File:Estadio_Monumental_(River_Plate)%2C_Buenos_Aires_ARG.jpg) | Stefano Vigorelli | CC BY-SA 4.0 |
+| Cancha de Platense | [Estadio de platense 2026.jpg](https://commons.wikimedia.org/wiki/File:Estadio_de_platense_2026.jpg) | Fernando Martello | CC BY-SA 4.0 |
 | Catedral de San Isidro | [Catedral de San Isidro Buenos Aires.JPG](https://commons.wikimedia.org/wiki/File:Catedral_de_San_Isidro_Buenos_Aires.JPG) | Rcidte | Public domain |
 | Museo de Arte Tigre | [Panorama Tigre.jpg](https://commons.wikimedia.org/wiki/File:Panorama_Tigre.jpg) | Luis Argerich | CC BY 2.0 |
+| Puerto de Frutos | [Canales del Delta de Tigre 01.jpg](https://commons.wikimedia.org/wiki/File:Canales_del_Delta_de_Tigre_01.jpg) | ProtoplasmaKid | CC BY-SA 4.0 |
+| Delta del Paraná | [Casa Museo Sarmiento - Tigre, Buenos Aires Province - Argentina - 9 Sept. 2014.jpg](https://commons.wikimedia.org/wiki/File:Casa_Museo_Sarmiento_-_Tigre%2C_Buenos_Aires_Province_-_Argentina_-_9_Sept._2014.jpg) | Niels Mickers | CC BY 2.0 |
 | Los estadios de Avellaneda | [Estadio Presidente Peron.jpg](https://commons.wikimedia.org/wiki/File:Estadio_Presidente_Peron.jpg) | Sentencia Gráfica Estudio | CC0 |
 | Aeropuerto de Ezeiza | [Ezeiza International Airport satellite.jpg](https://commons.wikimedia.org/wiki/File:Ezeiza_International_Airport_satellite.jpg) | Pierre Markuse | CC BY 2.0 |
 | República de los Niños | [Calle Principal del Centro Cívicol (al fondo Casa de Gobierno).jpg](https://commons.wikimedia.org/wiki/File:Calle_Principal_del_Centro_C%C3%ADvicol_(al_fondo_Casa_de_Gobierno).jpg) | Fernando Gandolfi | CC BY-SA 3.0 |
 | Catedral de La Plata | [Frente Iglesia Catedral desde Plaza Moreno.JPG](https://commons.wikimedia.org/wiki/File:Frente_Iglesia_Catedral_desde_Plaza_Moreno.JPG) | Federico Pinto | CC BY-SA 3.0 |
 | Basílica de Luján | [BasílicaLujan-jul2016 (cropped).png](https://commons.wikimedia.org/wiki/File:Bas%C3%ADlicaLujan-jul2016_(cropped).png) | Ezarate | CC BY-SA 4.0 |
-| Faro de Colonia | [Colonia del Sacramento 2016 004.jpg](https://commons.wikimedia.org/wiki/File:Colonia_del_Sacramento_2016_004.jpg) | Mike Peel (www.mikepeel.net) | CC BY-SA 4.0 |
+| Colonia del Sacramento | [Colonia del Sacramento 2016 004.jpg](https://commons.wikimedia.org/wiki/File:Colonia_del_Sacramento_2016_004.jpg) | Mike Peel (www.mikepeel.net) | CC BY-SA 4.0 |
+| Plaza de Toros | [Plaza de Toros - Colonia del Sacramento 2.jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_Toros_-_Colonia_del_Sacramento_2.jpg) | Mx. Granger | CC0 |

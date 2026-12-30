@@ -12,7 +12,7 @@ function poseFocus(){ const look = fo.n.clone().multiplyScalar(R+fo.h), h = fo.s
   return { pos:look.clone().addScaledVector(fo.n,Math.cos(fo.tilt)*fo.dist*narrow).addScaledVector(h,Math.sin(fo.tilt)*fo.dist*narrow), look, up:fo.n.clone() }; }
 const vj = { p:V3(), d:V3(1,0,0), u:V3(0,1,0), ini:true };
 function poseViaje(dt){ const k = vj.ini ? 1 : 1-Math.exp(-dt*5); vj.p.lerp(viaje.pos,vj.ini ? 1 : 1-Math.exp(-dt*14)); vj.d.lerp(viaje.dir,k*.55).normalize(); vj.u.copy(vj.p).normalize(); vj.ini = false; const D = viaje.cam || [1.9,.85];
-  const h = vj.d.clone().applyAxisAngle(vj.u,fo.yaw), pos = vj.p.clone().addScaledVector(h,-D[0]*fo.dist).addScaledVector(vj.u,D[1]*fo.dist*(.35+fo.tilt)); return { pos, look:vj.p.clone().addScaledVector(h,.5).addScaledVector(vj.u,.12), up:vj.u.clone() }; }
+  const h = vj.d.clone().applyAxisAngle(vj.u,fo.yaw), pos = vj.p.clone().addScaledVector(h,-D[0]*fo.dist).addScaledVector(vj.u,D[1]*fo.dist*(.35+fo.tilt)); return { pos, look:vj.p.clone().addScaledVector(h,viaje.cam ? .16 : .5).addScaledVector(vj.u,.12), up:vj.u.clone() }; }
 const poseNow = () => ({ pos:camera.position.clone(), look:curLook.clone(), up:camera.up.clone() });
 const easeIO = x => x < .5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
 function flyTo(m,dur=1.6){ flight = { from:poseNow(), t:0, dur:REDUCED ? .01 : dur }; mode = m; inercia.x = inercia.y = 0; }

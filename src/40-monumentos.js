@@ -8,7 +8,7 @@ const build = {
   add(g,frustum(.16,.29,4.1),OBELISK,0,.21+2.05,0);
   add(g,pyramid(.16,.36),OBELISK,0,4.31+.18,0);
   const dark = M('#2d3138'); for(const [x,z,ry] of [[0,.121,0],[0,-.121,0],[.121,0,Math.PI/2],[-.121,0,Math.PI/2]]) add(g,B(.05,.08,.012),dark,x,4.05,z,0,ry);
-  for(let i=0;i<8;i++){ const a = i/8*Math.PI*2; add(g,Cy(.012,.012,.18,5),M('#3a3d44'),Math.cos(a)*.98,.12,Math.sin(a)*.98); }
+  for(let i=0;i<8;i++){ const a = i/8*Math.PI*2; add(g,Cy(.005,.007,.42,6),M('#dfe3e6'),Math.cos(a)*.98,.24,Math.sin(a)*.98); for(const [c,y] of [['#7db4dc',.425],['#f6f6f2',.4],['#7db4dc',.375]]) add(g,B(.11,.025,.004),M(c),Math.cos(a)*.98+.06,y,Math.sin(a)*.98); }   // banderas
   return g; },
 
  colon(){ const g = new THREE.Group(), wall = M('#eee0c3'), base = M('#d9c6a2'), roof = M('#6f817c'), dk = M('#3a3a40'), trim = M('#f8f0e2');
